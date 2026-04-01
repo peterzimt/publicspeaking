@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SINKING FAST</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Special+Elite&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0a0f;
+    --paper: #f0e8d8;
+    --rust: #c0392b;
+    --gold: #d4a843;
+    --water: #1a3a5c;
+    --foam: #7ec8e3;
+    --aged: #8b7355;
+    --atc: #9b59b6;
+    --atc-light: #d7b3f0;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--water); font-family: 'Courier Prime', monospace; color: var(--paper); min-height: 100vh; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background: radial-gradient(ellipse at 20% 80%, #0d2a47 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 20%, #0f3d6e 0%, transparent 50%),
+      linear-gradient(180deg, #0f2847 0%, #1a3a5c 40%, #0d2035 100%);
+    z-index: -2;
+  }
+  .wave { position: fixed; bottom: 0; left: -50%; width: 200%; height: 120px; background: rgba(26,58,92,0.4); border-radius: 50% 50% 0 0 / 20px 20px 0 0; animation: wave 8s ease-in-out infinite; z-index: -1; }
+  .wave:nth-child(2) { animation-delay: -3s; opacity: 0.5; background: rgba(15,40,71,0.5); }
+  .wave:nth-child(3) { animation-delay: -6s; opacity: 0.3; }
+  @keyframes wave { 0%,100%{transform:translateX(0) translateY(0);} 50%{transform:translateX(-5%) translateY(-15px);} }
+  .screen { display: none; min-height: 100vh; padding: 20px; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #title-screen { text-align: center; gap: 20px; }
+  .ship-icon { font-size: 80px; animation: tilt 4s ease-in-out infinite; display: block; filter: drop-shadow(0 0 30px rgba(212,168,67,0.4)); }
+  @keyframes tilt { 0%,100%{transform:rotate(-5deg);} 50%{transform:rotate(5deg);} }
+  h1.title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(60px,15vw,120px); letter-spacing: 0.05em; line-height: 0.9; color: var(--paper); text-shadow: 4px 4px 0 var(--rust), 8px 8px 0 rgba(0,0,0,0.3); }
+  .subtitle { font-family: 'Special Elite', cursive; font-size: clamp(14px,3vw,20px); color: var(--gold); letter-spacing: 0.3em; text-transform: uppercase; }
+  .tagline { font-style: italic; color: var(--foam); font-size: 16px; max-width: 400px; }
+  .btn { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 0.15em; padding: 12px 32px; border: 2px solid var(--paper); background: transparent; color: var(--paper); cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden; }
+  .btn::after { content:''; position:absolute; inset:0; background:var(--paper); transform:translateX(-100%); transition:transform 0.2s; z-index:-1; }
+  .btn:hover::after { transform:translateX(0); }
+  .btn:hover { color: var(--ink); }
+  .btn.danger { border-color: var(--rust); color: var(--rust); }
+  .btn.danger:hover { color: var(--paper); }
+  .btn.danger::after { background: var(--rust); }
+  .btn.gold { border-color: var(--gold); color: var(--gold); }
+  .btn.gold:hover { color: var(--ink); }
+  .btn.gold::after { background: var(--gold); }
+  .btn.atc-btn { border-color: var(--atc-light); color: var(--atc-light); }
+  .btn.atc-btn:hover { color: var(--ink); }
+  .btn.atc-btn::after { background: var(--atc-light); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; pointer-events: none; }
+  .btn.small { font-size: 13px; padding: 6px 14px; }
+  .panel { background: rgba(10,10,15,0.78); border: 2px solid rgba(240,232,216,0.18); backdrop-filter: blur(8px); padding: 28px; max-width: 800px; width: 100%; }
+  .panel-title { font-family: 'Bebas Neue', sans-serif; font-size: 34px; letter-spacing: 0.1em; color: var(--gold); border-bottom: 1px solid rgba(212,168,67,0.3); padding-bottom: 10px; margin-bottom: 18px; }
+  .timer-ring { position: relative; width: 130px; height: 130px; }
+  .timer-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .timer-ring circle.bg { fill: none; stroke: rgba(255,255,255,0.1); stroke-width: 8; }
+  .timer-ring circle.progress { fill: none; stroke: var(--gold); stroke-width: 8; stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 0.5s; }
+  .timer-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: 'Bebas Neue', sans-serif; font-size: 38px; color: var(--paper); }
+  .timer-text.urgent { color: var(--rust); animation: pulse 0.5s ease-in-out infinite alternate; }
+  @keyframes pulse { from{transform:scale(1);} to{transform:scale(1.06);} }
+  .phase-badge { font-family:'Bebas Neue',sans-serif; font-size:12px; letter-spacing:0.25em; padding:5px 14px; border:1px solid currentColor; display:inline-block; margin-bottom:14px; }
+  .phase-1 { color: var(--foam); border-color: var(--foam); }
+  .phase-2 { color: var(--gold); border-color: var(--gold); }
+  .phase-3 { color: var(--rust); border-color: var(--rust); }
+  .narrative { border-left: 3px solid var(--gold); padding: 10px 16px; background: rgba(212,168,67,0.07); font-style: italic; font-size: 14px; line-height: 1.7; color: #d8ccb8; margin-bottom: 14px; }
+  .items-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px,1fr)); gap: 8px; margin: 12px 0; }
+  .item-card { border: 1px solid rgba(240,232,216,0.2); padding: 10px 12px; cursor: pointer; transition: all 0.2s; position: relative; background: rgba(255,255,255,0.04); }
+  .item-card:hover { background: rgba(255,255,255,0.1); border-color: var(--gold); }
+  .item-card.thrown { background: rgba(192,57,43,0.15); border-color: var(--rust); opacity: 0.55; text-decoration: line-through; cursor: default; }
+  .item-card.thrown::after { content:'OVERBOARD'; position:absolute; top:4px; right:5px; font-size:8px; color:var(--rust); letter-spacing:0.08em; }
+  .item-card.blocked { border-color: var(--atc-light) !important; background: rgba(155,89,182,0.15) !important; cursor: default; }
+  .item-card.blocked::before { content:'PROTECTED'; position:absolute; top:4px; right:5px; font-size:8px; color:var(--atc-light); letter-spacing:0.08em; }
+  .item-name { font-weight: 700; font-size: 13px; }
+  .item-weight { font-size: 11px; color: var(--aged); margin-top: 2px; }
+  .item-desc { font-size: 11px; color: #a09070; margin-top: 3px; font-style: italic; line-height:1.4; }
+  .item-owner { font-size: 11px; color: var(--gold); margin-top: 3px; }
+  .status-bar { display: flex; justify-content: space-between; font-size: 12px; color: var(--aged); margin-bottom: 4px; }
+  .water-level { width: 100%; height: 16px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); overflow: hidden; margin: 6px 0 14px; }
+  .water-fill { height: 100%; background: linear-gradient(90deg, #0d3a6e, var(--foam)); transition: width 1.5s ease; position: relative; overflow: hidden; }
+  .water-fill::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent); animation:shimmer 2s infinite; }
+  @keyframes shimmer { 0%{transform:translateX(-100%);} 100%{transform:translateX(100%);} }
+  .players-list { display: flex; flex-direction: column; gap: 8px; }
+  .player-card { border: 1px solid rgba(240,232,216,0.18); padding: 12px 16px; display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.04); transition: all 0.2s; }
+  .player-card.selected { background: rgba(192,57,43,0.25); border-color: var(--rust); box-shadow: 0 0 18px rgba(192,57,43,0.25); }
+  .player-card.atc-player { border-color: var(--atc); background: rgba(155,89,182,0.12); }
+  .player-num { font-family:'Bebas Neue',sans-serif; font-size:26px; color:var(--gold); min-width:32px; }
+  .player-info { flex: 1; }
+  .player-name-display { font-weight: 700; font-size: 15px; }
+  .player-role-display { font-size: 12px; color: var(--foam); font-style: italic; margin-top: 2px; }
+  .player-role-desc { font-size: 11px; color: #a09070; margin-top: 2px; }
+  .player-votes { font-family:'Bebas Neue',sans-serif; font-size: 26px; color: var(--rust); min-width: 28px; text-align: center; }
+  .vote-btn { width:32px; height:32px; border:1px solid rgba(240,232,216,0.25); background:transparent; color:var(--paper); font-size:16px; cursor:pointer; transition:all 0.15s; display:flex; align-items:center; justify-content:center; }
+  .vote-btn:hover { background: rgba(255,255,255,0.12); }
+  .vote-btn.up { color:var(--rust); border-color:var(--rust); }
+  .atc-panel { border: 2px solid var(--atc); background: rgba(155,89,182,0.1); padding: 14px 18px; margin-bottom: 16px; position: relative; }
+  .atc-panel::before { content: 'ATC SPECIAL POWER'; position: absolute; top: -10px; left: 14px; font-family:'Bebas Neue',sans-serif; font-size: 12px; letter-spacing: 0.2em; color: var(--atc-light); background: #0f2847; padding: 0 8px; }
+  .atc-power-btn { font-family:'Bebas Neue',sans-serif; font-size:12px; letter-spacing:0.08em; padding:8px 14px; border:1px solid var(--atc-light); background:transparent; color:var(--atc-light); cursor:pointer; transition:all 0.2s; margin-top:6px; width:100%; text-align:left; }
+  .atc-power-btn:hover:not([disabled]) { background:rgba(155,89,182,0.3); }
+  .atc-power-btn[disabled] { opacity:0.25; cursor:not-allowed; text-decoration:line-through; }
+  input[type="text"] { background:rgba(255,255,255,0.08); border:1px solid rgba(240,232,216,0.25); color:var(--paper); padding:9px 12px; font-family:'Courier Prime',monospace; font-size:14px; outline:none; transition:border-color 0.2s; width:100%; }
+  input:focus { border-color: var(--gold); }
+  select.atc-select { background:rgba(155,89,182,0.2); border:1px solid var(--atc); color:var(--atc-light); padding:9px 12px; font-family:'Courier Prime',monospace; font-size:14px; width:100%; outline:none; margin-top:10px; }
+  select.atc-select option { background: #0f2847; }
+  .setup-grid { display:grid; grid-template-columns:1fr 1fr; gap:4px 16px; }
+  @media(max-width:500px){.setup-grid{grid-template-columns:1fr;}}
+  .player-input-row { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+  .player-input-row label { font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--gold); min-width:22px; }
+  .steps { display:flex; flex-direction:column; gap:12px; }
+  .step { display:flex; gap:12px; align-items:flex-start; }
+  .step-num { font-family:'Bebas Neue',sans-serif; font-size:30px; color:var(--gold); line-height:1; min-width:26px; }
+  .step-text { font-size:13px; line-height:1.7; color:#d8ccb8; padding-top:4px; }
+  .step-text strong { color:var(--paper); }
+  .scrollable { max-height: 48vh; overflow-y: auto; padding-right: 4px; }
+  .scrollable::-webkit-scrollbar { width: 3px; }
+  .scrollable::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
+  .ref-tabs { display:flex; gap:0; }
+  .ref-tab { font-family:'Bebas Neue',sans-serif; font-size:14px; letter-spacing:0.15em; padding:8px 16px; border:1px solid rgba(240,232,216,0.2); background:transparent; color:rgba(240,232,216,0.4); cursor:pointer; border-bottom:none; transition:all 0.2s; }
+  .ref-tab.active { color:var(--gold); border-color:rgba(212,168,67,0.5); background:rgba(212,168,67,0.08); }
+  .ref-content { border:1px solid rgba(240,232,216,0.15); padding:14px; display:none; }
+  .ref-content.active { display:block; }
+  .ref-row { display:grid; grid-template-columns:28px 1fr auto; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,0.05); align-items:start; }
+  .ref-row:last-child { border-bottom:none; }
+  .ref-em { font-size:18px; }
+  .ref-name { font-weight:700; font-size:13px; }
+  .ref-sub { font-size:11px; color:#a09070; font-style:italic; margin-top:2px; line-height:1.5; }
+  .ref-sub2 { font-size:11px; color:#6a8a9a; margin-top:3px; line-height:1.4; }
+  .ref-tag { font-size:11px; padding:2px 8px; border:1px solid rgba(240,232,216,0.2); color:var(--aged); white-space:nowrap; align-self:start; margin-top:2px; }
+  .ref-tag.heavy { border-color:var(--rust); color:var(--rust); }
+  .twist-card-display { border:1px solid rgba(212,168,67,0.3); padding:12px 14px; background:rgba(212,168,67,0.05); margin-bottom:8px; }
+  .twist-title-ref { font-family:'Bebas Neue',sans-serif; font-size:16px; color:var(--gold); }
+  .twist-body-ref { font-size:12px; color:#d8ccb8; margin-top:4px; line-height:1.6; }
+  .twist-detail-ref { font-size:11px; color:#7a9ab0; margin-top:4px; font-style:italic; }
+  .twist-phase-tag { font-size:10px; letter-spacing:0.15em; color:var(--aged); border:1px solid rgba(139,115,85,0.4); padding:2px 7px; display:inline-block; margin-top:6px; }
+  .speech-timer-mini { font-family:'Bebas Neue',sans-serif; font-size:18px; min-width:42px; text-align:center; color:var(--gold); }
+  .reveal-card { border:2px solid var(--rust); padding:28px; text-align:center; background:rgba(192,57,43,0.1); animation:revealIn 0.5s cubic-bezier(0.34,1.56,0.64,1) both; }
+  @keyframes revealIn { from{transform:scale(0.8) rotate(-3deg);opacity:0;} to{transform:scale(1) rotate(0);opacity:1;} }
+  .reveal-name { font-family:'Bebas Neue',sans-serif; font-size:54px; color:var(--rust); }
+  .reveal-splash { font-size:44px; animation:splash 0.8s ease-out 0.5s both; }
+  @keyframes splash { from{transform:translateY(-20px);opacity:0;} to{transform:translateY(0);opacity:1;} }
+  #announcement { position:fixed; inset:0; background:rgba(10,10,15,0.93); display:flex; align-items:center; justify-content:center; z-index:100; opacity:0; pointer-events:none; transition:opacity 0.4s; flex-direction:column; gap:16px; text-align:center; padding:24px; }
+  #announcement.show { opacity:1; pointer-events:all; }
+  #announcement h2 { font-family:'Bebas Neue',sans-serif; font-size:clamp(34px,8vw,70px); color:var(--rust); text-shadow:0 0 40px rgba(192,57,43,0.5); line-height:1.1; }
+  #announcement.atc-ann h2 { color: var(--atc-light); text-shadow: 0 0 40px rgba(155,89,182,0.6); }
+  #announcement p { font-size:17px; font-style:italic; color:var(--paper); max-width:500px; line-height:1.6; }
+  #announcement .ann-detail { font-size:12px; color:#a09070; max-width:460px; line-height:1.6; font-style:normal; border-top:1px solid rgba(255,255,255,0.1); padding-top:12px; }
+  #clearance-modal { display:none; position:fixed; inset:0; background:rgba(10,10,15,0.93); z-index:200; align-items:center; justify-content:center; flex-direction:column; gap:16px; text-align:center; padding:20px; }
+  footer { font-size:11px; color:rgba(255,255,255,0.2); margin-top:20px; letter-spacing:0.2em; }
+</style>
+</head>
+<body>
+<div class="wave"></div><div class="wave"></div><div class="wave"></div>
+
+<div id="announcement">
+  <h2 id="ann-title"></h2>
+  <p id="ann-body"></p>
+  <p class="ann-detail" id="ann-detail"></p>
+  <button class="btn gold" onclick="closeAnn()">CONTINUE</button>
+</div>
+
+<div id="clearance-modal" style="display:none;position:fixed;inset:0;background:rgba(10,10,15,0.93);z-index:200;align-items:center;justify-content:center;flex-direction:column;padding:20px;">
+  <div style="border:2px solid var(--atc);padding:24px;max-width:480px;width:100%;background:rgba(155,89,182,0.15);backdrop-filter:blur(8px);">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:24px;color:var(--atc-light);margin-bottom:4px;">CLEARANCE DENIED</div>
+    <div style="font-size:12px;color:var(--aged);margin-bottom:14px;">Select one item to protect from being thrown</div>
+    <div id="clearance-items" style="display:flex;flex-direction:column;gap:6px;max-height:45vh;overflow-y:auto;"></div>
+    <button class="btn" style="margin-top:14px;width:100%;" onclick="document.getElementById('clearance-modal').style.display='none'">CANCEL</button>
+  </div>
+</div>
+
+<!-- TITLE -->
+<div id="title-screen" class="screen active">
+  <span class="ship-icon">🚢</span>
+  <h1 class="title">Sinking<br>Fast</h1>
+  <p class="subtitle">A Game of Sacrifice & Survival</p>
+  <p class="tagline">"The boat is going down. Not everyone can make it."</p>
+  <div style="margin-top:28px;display:flex;flex-direction:column;gap:10px;align-items:center;">
+    <button class="btn gold" onclick="show('setup-screen')">START GAME</button>
+    <button class="btn" onclick="show('rules-screen')">HOW TO PLAY</button>
+    <button class="btn" onclick="show('ref-screen')">GAME REFERENCE</button>
+  </div>
+  <footer>FOR 10 PLAYERS &middot; 30 MINUTES</footer>
+</div>
+
+<!-- RULES -->
+<div id="rules-screen" class="screen">
+  <div class="panel" style="max-width:660px;">
+    <div class="panel-title">HOW TO PLAY</div>
+    <div class="steps">
+      <div class="step"><div class="step-num">1</div><div class="step-text"><strong>Setup (2 min)</strong> — Enter 10 player names and choose the <span style="color:var(--atc-light)">ATC Player</span>. Roles and cargo items are randomly assigned. Game Master reads each player their role privately.</div></div>
+      <div class="step"><div class="step-num">2</div><div class="step-text"><strong>Phase 1 — Throw the Cargo (10 min)</strong> — 12 cargo items appear. Each is secretly owned by a player. The group debates what to throw overboard. Players must hide or defend their item. Watch the water level rise.</div></div>
+      <div class="step"><div class="step-num">3</div><div class="step-text"><strong>Phase 2 — Plead Your Case (10 min)</strong> — Roles revealed! Each player gets 60 seconds to convince everyone they deserve to live. Use logic, emotion, threats, bribery. Interruptions encouraged.</div></div>
+      <div class="step"><div class="step-num">4</div><div class="step-text"><strong>Phase 3 — The Vote (5 min)</strong> — Secret vote, tallied openly. One person goes overboard. Draw a twist card for last-minute chaos.</div></div>
+      <div class="step"><div class="step-num" style="color:var(--atc-light)">✈</div><div class="step-text"><strong style="color:var(--atc-light)">The ATC Player</strong> has 3 special powers — one per phase:<br>
+        <span style="color:var(--atc-light)">CLEARANCE DENIED</span> — protect one cargo item from being thrown (Phase 1)<br>
+        <span style="color:var(--atc-light)">TOWER SILENCE</span> — mute one player for 2 minutes (Phase 2)<br>
+        <span style="color:var(--atc-light)">MAYDAY PROTOCOL</span> — wipe all votes and force a full re-vote (Phase 3)<br>
+        If they use all 3 powers and still get voted off: maximum humiliation.</div></div>
+    </div>
+    <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn gold" onclick="show('setup-screen')">LETS PLAY</button>
+      <button class="btn" onclick="show('title-screen')">BACK</button>
+    </div>
+  </div>
+</div>
+
+<!-- REFERENCE -->
+<div id="ref-screen" class="screen">
+  <div class="panel" style="max-width:740px;">
+    <div class="panel-title">GAME REFERENCE</div>
+    <div class="ref-tabs">
+      <button class="ref-tab active" onclick="switchTab('tab-items')">CARGO (12)</button>
+      <button class="ref-tab" onclick="switchTab('tab-roles')">ROLES (12)</button>
+      <button class="ref-tab" onclick="switchTab('tab-twists')">TWISTS (10)</button>
+    </div>
+    <div id="tab-items" class="ref-content active scrollable" style="max-height:55vh;"></div>
+    <div id="tab-roles" class="ref-content scrollable" style="max-height:55vh;"></div>
+    <div id="tab-twists" class="ref-content scrollable" style="max-height:55vh;"></div>
+    <div style="margin-top:14px;"><button class="btn" onclick="show('title-screen')">BACK</button></div>
+  </div>
+</div>
+
+<!-- SETUP -->
+<div id="setup-screen" class="screen">
+  <div class="panel" style="max-width:660px;">
+    <div class="panel-title">PLAYER SETUP</div>
+    <div id="player-inputs" class="setup-grid"></div>
+    <div style="margin-top:12px;">
+      <div style="font-size:11px;color:var(--aged);letter-spacing:0.2em;margin-bottom:4px;">SELECT THE ATC PLAYER</div>
+      <select id="atc-select" class="atc-select"></select>
+    </div>
+    <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn gold" onclick="startGame()">LAUNCH GAME</button>
+      <button class="btn" onclick="show('title-screen')">BACK</button>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 1 -->
+<div id="phase1-screen" class="screen">
+  <div class="panel" style="max-width:820px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+      <div>
+        <span class="phase-badge phase-1">PHASE 1 OF 3 — THROW THE CARGO</span>
+        <div class="panel-title" style="margin-bottom:4px;">10 Minutes to Dump Ballast</div>
+      </div>
+      <div class="timer-ring">
+        <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="progress" id="p1-ring" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"/></svg>
+        <div class="timer-text" id="p1-timer">10:00</div>
+      </div>
+    </div>
+    <div class="narrative">CRASH! The hull is breached. Water is flooding in. The captain screams: <em>"Lose 500kg or we ALL go down! Throw the cargo — NOW!"</em> Each item secretly belongs to one player. Defend yours... or stay suspiciously quiet.</div>
+    <div class="atc-panel">
+      <div style="font-size:12px;color:var(--atc-light);margin-bottom:4px;"><strong id="atc-name-p1">ATC Player</strong> — Phase 1 power:</div>
+      <button class="atc-power-btn" id="btn-clearance" onclick="useATC('clearance')">CLEARANCE DENIED — Protect one item. It cannot be thrown overboard.</button>
+    </div>
+    <div class="status-bar"><span>BOAT WEIGHT REMAINING</span><span id="weight-txt">calculating...</span></div>
+    <div class="water-level"><div class="water-fill" id="water-fill" style="width:0%"></div></div>
+    <div class="scrollable"><div class="items-grid" id="items-grid"></div></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn gold" onclick="drawTwist()">TWIST CARD</button>
+      <button class="btn" onclick="nextPhase(2)">NEXT PHASE</button>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 2 -->
+<div id="phase2-screen" class="screen">
+  <div class="panel" style="max-width:820px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+      <div>
+        <span class="phase-badge phase-2">PHASE 2 OF 3 — PLEAD YOUR CASE</span>
+        <div class="panel-title" style="margin-bottom:4px;">60 Seconds Each</div>
+      </div>
+      <div class="timer-ring">
+        <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="progress" id="p2-ring" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"/></svg>
+        <div class="timer-text" id="p2-timer">10:00</div>
+      </div>
+    </div>
+    <div class="narrative">Still sinking! Roles are now <strong>revealed to all</strong>. Each player stands up and gives a 60-second speech for why they must survive. Click START next to each player when they begin. Interruptions are highly encouraged.</div>
+    <div class="atc-panel">
+      <div style="font-size:12px;color:var(--atc-light);margin-bottom:4px;"><strong id="atc-name-p2">ATC Player</strong> — Phase 2 power:</div>
+      <button class="atc-power-btn" id="btn-silence" onclick="useATC('silence')">TOWER SILENCE — Choose one player. They cannot speak for 2 full minutes.</button>
+    </div>
+    <div class="scrollable"><div class="players-list" id="roles-list"></div></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn gold" onclick="drawTwist()">TWIST CARD</button>
+      <button class="btn" onclick="nextPhase(3)">START VOTING</button>
+    </div>
+  </div>
+</div>
+
+<!-- PHASE 3 -->
+<div id="phase3-screen" class="screen">
+  <div class="panel" style="max-width:820px;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px;">
+      <div>
+        <span class="phase-badge phase-3">PHASE 3 OF 3 — FINAL VOTE</span>
+        <div class="panel-title" style="margin-bottom:4px;">One Person Goes Overboard</div>
+      </div>
+      <div class="timer-ring">
+        <svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="42"/><circle class="progress" id="p3-ring" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="0"/></svg>
+        <div class="timer-text" id="p3-timer">5:00</div>
+      </div>
+    </div>
+    <div class="narrative">The moment of truth. Use +/- to tally votes for each player. The one with the most goes overboard. In a tie: both give a 30-second tiebreaker, then re-vote.</div>
+    <div class="atc-panel">
+      <div style="font-size:12px;color:var(--atc-light);margin-bottom:4px;"><strong id="atc-name-p3">ATC Player</strong> — Phase 3 power:</div>
+      <button class="atc-power-btn" id="btn-mayday" onclick="useATC('mayday')">MAYDAY PROTOCOL — Wipe ALL votes. The entire vote starts over from zero.</button>
+    </div>
+    <div class="scrollable"><div class="players-list" id="vote-list"></div></div>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;">
+      <button class="btn danger" onclick="revealLoser()">REVEAL THE SACRIFICE</button>
+      <button class="btn gold" onclick="drawTwist()">LAST TWIST CARD</button>
+    </div>
+  </div>
+</div>
+
+<!-- REVEAL -->
+<div id="reveal-screen" class="screen">
+  <div style="text-align:center;max-width:600px;width:100%;">
+    <div class="phase-badge phase-3" style="margin-bottom:18px;">THE SACRIFICE</div>
+    <div id="reveal-content"></div>
+    <div style="margin-top:28px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+      <button class="btn gold" onclick="location.reload()">PLAY AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CARGO = [
+  { name:"Grand Piano",         kg:310, emoji:"🎹", desc:"Concert Steinway. Nobody can explain why it's on a cargo boat." },
+  { name:"Taxidermied Bear",    kg:145, emoji:"🐻", desc:"Grizzly in a sailor's hat. Slightly terrifying. Very heavy." },
+  { name:"Gold Bullion (x5)",   kg:180, emoji:"🥇", desc:"Extremely shiny. Extremely heavy. Extremely negotiable." },
+  { name:"Vintage Motorcycle",  kg:210, emoji:"🏍️", desc:"1967 Harley-Davidson. Owner insists it's irreplaceable." },
+  { name:"Crate of Fine Wine",  kg:90,  emoji:"🍷", desc:"48 bottles. 1982 Petrus. Don't you dare touch them." },
+  { name:"Slot Machine",        kg:105, emoji:"🎰", desc:"Still technically paying out. Owner calls it an investment." },
+  { name:"Antique Telescope",   kg:38,  emoji:"🔭", desc:"Allegedly belonged to a 17th-century admiral. Allegedly." },
+  { name:"500 Hardcover Books", kg:160, emoji:"📚", desc:"Encyclopedias. From 1987. Profoundly useless in the internet age." },
+  { name:"Fur Coat Collection", kg:55,  emoji:"🧥", desc:"Fourteen coats. One person. Zero explanation offered." },
+  { name:"Marble Statue",       kg:280, emoji:"🗿", desc:"Unknown Greek deity. Or a senator. Hard to say." },
+  { name:"Locked Safe",         kg:95,  emoji:"🔐", desc:"Nobody knows the combination. Or what's inside. Very suspicious." },
+  { name:"Wedding Dress",       kg:18,  emoji:"👗", desc:"Size 8. Monogrammed. The ceremony was last Saturday." },
+];
+
+const ROLES = [
+  { role:"Cardiothoracic Surgeon",   emoji:"🫀", power:"Can perform open-heart surgery with improvised tools.", tip:"\"Without me, statistically three of you die within the decade. Choose wisely.\"" },
+  { role:"Retired Clown",            emoji:"🤡", power:"Unmatched morale officer. Also owns a tiny folding bicycle.", tip:"\"I am the only thing standing between this crew and total psychological collapse.\"" },
+  { role:"Nuclear Engineer",         emoji:"☢️", power:"Holds classified knowledge no one else on earth possesses.", tip:"\"I'm not saying what happens if I'm not around. But I'm not not saying it.\"" },
+  { role:"Food Influencer",          emoji:"📱", power:"12 million followers watching this live. Rescue fundraiser: active.", tip:"\"My audience is watching this vote in real time. Choose your legacy.\"" },
+  { role:"Navy SEAL (Retired)",      emoji:"🔱", power:"Combat-trained. Can survive arctic water for 4 hours unassisted.", tip:"\"I've been in worse situations. I'm not the one you want to vote off.\"" },
+  { role:"Someone's Grandma",        emoji:"👵", power:"Emotional trump card. Guilt-induction: expert level. Knits very fast.", tip:"\"I just want to see my grandchildren grow up. I'm 74. That's all.\"" },
+  { role:"Head Chef",                emoji:"🍳", power:"Controls all food supplies on the remaining lifeboat. Every last one.", tip:"\"Vote me off if you want. I've already hidden the rations.\"" },
+  { role:"Tech Billionaire",         emoji:"💰", power:"Can wire a helicopter rescue within the hour. Is actively deciding.", tip:"\"I'll fund rescue for everyone. Everyone except whoever votes against me.\"" },
+  { role:"Forensic Psychologist",    emoji:"🧠", power:"Can identify liars, manipulators, and panic-voters with precision.", tip:"\"Fascinating. Your vote is rooted in a childhood fear of abandonment.\"" },
+  { role:"Stowaway",                 emoji:"🎭", power:"Has no legal right to be here. May have caused the crash. Won't confirm.", tip:"\"Yes, I'm a stowaway. But whoever I am, I clearly have nothing to lose.\"" },
+  { role:"Marine Biologist",         emoji:"🐋", power:"Can communicate distress signals to nearby humpback whale pods.", tip:"\"There are whales 800 meters from here. They owe me a favor.\"" },
+  { role:"Escape Artist",            emoji:"🪄", power:"Can escape any restraint, locked room, or sinking vessel in 4 minutes.", tip:"\"You can throw me overboard. I'll be back on the boat before you finish clapping.\"" },
+];
+
+const TWISTS = [
+  { icon:"💀", title:"SECOND SACRIFICE",      body:"A hidden lifeboat was found — but it only seats 8. One more person must be voted off immediately. Quick show-of-hands, 60 seconds.",           detail:"The player with the fewest current votes cannot be nominated.",          phase:"Any" },
+  { icon:"🛡️", title:"IMMUNITY IDOL",         body:"The GM secretly passes a note to one player: 'You are immune.' The player may reveal it at any point before the final vote.",                 detail:"GM should pass fake notes to 2-3 players. Only one is real.",            phase:"Phase 1 or 2" },
+  { icon:"💸", title:"BRIBERY IS NOW LEGAL",   body:"For 3 minutes, players may offer real-life bribes to buy votes. Coffee, favors, embarrassing secrets, future tasks — all valid currency.",    detail:"Bribed votes are socially binding. No takebacks.",                       phase:"Phase 2 or 3" },
+  { icon:"⛪", title:"THE CONFESSION BOOTH",   body:"The most suspicious player (voted in 10 seconds) must confess one real secret — OR invent one convincing enough to fool everyone.",            detail:"Group votes if it was real. If fake and caught: +2 votes against them.", phase:"Any" },
+  { icon:"🔄", title:"ROLE SWAP",             body:"Two players chosen by the group swap roles entirely and must argue from their new identity for the next 5 minutes. No breaking character.",     detail:"The ATC Player cannot be included in a role swap.",                      phase:"Phase 2" },
+  { icon:"🤫", title:"SILENT MINUTE",          body:"Absolute silence for 90 seconds. No speaking. Players communicate only through eye contact, gestures, and expressions.",                       detail:"Anyone who speaks gets +1 vote against them. GM enforces strictly.",      phase:"Any" },
+  { icon:"📡", title:"SOS SIGNAL SPOTTED",    body:"A passing ship spotted the flare — but they can only take one passenger. Each player gets 20 seconds to shout their most convincing case.",    detail:"GM judges the best argument. That player gets immunity for one round.",   phase:"Phase 1 or 2" },
+  { icon:"📜", title:"LAST WILL & TESTAMENT", body:"The player leading in votes must stand and dictate their last will — assigning their cargo item to one specific survivor, who must defend keeping it.", detail:"Creates instant alliance pressure. Best used late in Phase 3.",      phase:"Phase 3" },
+  { icon:"🧊", title:"THE ICEBERG THEORY",    body:"The stowaway (or most suspicious player) must explain in 60 seconds how the iceberg was an inside job — and name the person who planned it.",  detail:"If their theory gets 3+ nods of agreement, the accused gets +2 votes.",  phase:"Phase 2 or 3" },
+  { icon:"⚓", title:"CAPTAIN'S VETO",        body:"GM appoints a temporary Captain. They have veto power over ONE item being thrown OR one vote being cast. Must be used within 5 minutes.",       detail:"Cannot veto the ATC Player's special powers.",                           phase:"Any" },
+];
+
+let G = {
+  players:[], roles:[], items:[], votes:{}, atcIdx:0,
+  atcPowers:{clearance:false,silence:false,mayday:false},
+  blockedId:null, usedTwists:[], timers:{}
+};
+
+// ── REFERENCE ──
+function buildRef() {
+  document.getElementById('tab-items').innerHTML = CARGO.map(c=>`
+    <div class="ref-row">
+      <div class="ref-em">${c.emoji}</div>
+      <div><div class="ref-name">${c.name}</div><div class="ref-sub">${c.desc}</div></div>
+      <div class="ref-tag ${c.kg>=150?'heavy':''}">${c.kg}kg</div>
+    </div>`).join('');
+
+  document.getElementById('tab-roles').innerHTML = ROLES.map((r,i)=>`
+    <div class="ref-row">
+      <div class="ref-em">${r.emoji}</div>
+      <div>
+        <div class="ref-name">${r.role}</div>
+        <div class="ref-sub">${r.power}</div>
+        <div class="ref-sub2">${r.tip}</div>
+      </div>
+      <div></div>
+    </div>`).join('');
+
+  document.getElementById('tab-twists').innerHTML = TWISTS.map(t=>`
+    <div class="twist-card-display">
+      <div class="twist-title-ref">${t.icon} ${t.title}</div>
+      <div class="twist-body-ref">${t.body}</div>
+      <div class="twist-detail-ref">${t.detail}</div>
+      <div class="twist-phase-tag">Best in: ${t.phase}</div>
+    </div>`).join('');
+}
+
+function switchTab(id) {
+  document.querySelectorAll('.ref-content').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.ref-tab').forEach(e=>e.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const i = ['tab-items','tab-roles','tab-twists'].indexOf(id);
+  document.querySelectorAll('.ref-tab')[i].classList.add('active');
+}
+
+// ── SETUP ──
+function buildSetup() {
+  const cont = document.getElementById('player-inputs');
+  cont.innerHTML = '';
+  const sel = document.getElementById('atc-select');
+  sel.innerHTML = '';
+  for(let i=1;i<=10;i++){
+    const row = document.createElement('div');
+    row.className='player-input-row';
+    row.innerHTML=`<label>${i}</label><input type="text" id="p${i}" placeholder="Player ${i}" maxlength="16" oninput="syncSel()">`;
+    cont.appendChild(row);
+    const o=document.createElement('option');
+    o.value=i-1; o.textContent=`Player ${i}`;
+    sel.appendChild(o);
+  }
+}
+
+function syncSel(){
+  const sel=document.getElementById('atc-select');
+  for(let i=0;i<10;i++){
+    const v=document.getElementById(`p${i+1}`).value.trim();
+    sel.options[i].textContent=v||`Player ${i+1}`;
+  }
+}
+
+function startGame(){
+  const names=[];
+  for(let i=1;i<=10;i++) names.push(document.getElementById(`p${i}`).value.trim()||`Player ${i}`);
+  G.players=names;
+  G.atcIdx=parseInt(document.getElementById('atc-select').value);
+  const roles=[...ROLES].sort(()=>Math.random()-0.5).slice(0,10);
+  G.roles=roles;
+  const cargo=[...CARGO].sort(()=>Math.random()-0.5);
+  G.items=cargo.map((c,i)=>({...c,id:i,thrown:false,blocked:false,owner:i<10?names[i]:null}));
+  G.votes={};
+  names.forEach(n=>G.votes[n]=0);
+  G.atcPowers={clearance:false,silence:false,mayday:false};
+  G.blockedId=null; G.usedTwists=[];
+  const an=names[G.atcIdx];
+  ['p1','p2','p3'].forEach(p=>{ const el=document.getElementById(`atc-name-${p}`); if(el) el.textContent=an; });
+  buildP1();
+  show('phase1-screen');
+  startTimer('p1',600,'p1-timer','p1-ring');
+  ann("GAME BEGINS!",`${an} is the ATC Player — they have 3 secret powers.`,"Game Master: privately confirm each player's assigned cargo item before starting the clock.");
+}
+
+// ── PHASE 1 ──
+function buildP1(){
+  const g=document.getElementById('items-grid');
+  g.innerHTML='';
+  G.items.forEach(item=>{
+    const d=document.createElement('div');
+    d.className='item-card'+(item.thrown?' thrown':'')+(item.blocked?' blocked':'');
+    d.id=`item-${item.id}`;
+    d.innerHTML=`<div class="item-name">${item.emoji} ${item.name}</div>
+      <div class="item-weight">${item.kg} kg</div>
+      <div class="item-desc">${item.desc}</div>
+      <div class="item-owner">${item.owner?'Owner: '+item.owner:'Unclaimed'}</div>`;
+    if(!item.thrown&&!item.blocked) d.onclick=()=>throwItem(item.id);
+    g.appendChild(d);
+  });
+  updateWeight();
+}
+
+function throwItem(id){
+  const item=G.items[id];
+  if(item.thrown||item.blocked) return;
+  item.thrown=true;
+  const c=document.getElementById(`item-${id}`);
+  c.classList.add('thrown'); c.onclick=null;
+  updateWeight();
+}
+
+function updateWeight(){
+  const total=G.items.reduce((s,i)=>s+i.kg,0);
+  const thrown=G.items.filter(i=>i.thrown).reduce((s,i)=>s+i.kg,0);
+  const pct=Math.min(100,(thrown/total)*100);
+  document.getElementById('weight-txt').textContent=`${total-thrown}kg remaining (${Math.round(pct)}% dumped)`;
+  document.getElementById('water-fill').style.width=pct+'%';
+}
+
+// ── ATC POWERS ──
+function useATC(power){
+  if(G.atcPowers[power]) return;
+  if(power==='clearance'){
+    const cont=document.getElementById('clearance-items');
+    cont.innerHTML='';
+    G.items.filter(i=>!i.thrown).forEach(item=>{
+      const b=document.createElement('button');
+      b.style.cssText='background:rgba(155,89,182,0.15);border:1px solid var(--atc);color:var(--atc-light);padding:10px;cursor:pointer;font-family:Courier Prime,monospace;font-size:13px;width:100%;text-align:left;margin-bottom:4px;transition:background 0.15s;';
+      b.innerHTML=`${item.emoji} <strong>${item.name}</strong> — ${item.kg}kg${item.owner?' ('+item.owner+')':''}`;
+      b.onmouseover=()=>b.style.background='rgba(155,89,182,0.4)';
+      b.onmouseout=()=>b.style.background='rgba(155,89,182,0.15)';
+      b.onclick=()=>{
+        G.atcPowers.clearance=true; G.blockedId=item.id; item.blocked=true;
+        document.getElementById('btn-clearance').setAttribute('disabled','');
+        document.getElementById('clearance-modal').style.display='none';
+        const card=document.getElementById(`item-${item.id}`);
+        if(card){card.classList.add('blocked'); card.onclick=null;}
+        ann("CLEARANCE DENIED!",`${G.players[G.atcIdx]} has protected the ${item.name}!`,"This item cannot be thrown for the rest of Phase 1.",true);
+      };
+      cont.appendChild(b);
+    });
+    document.getElementById('clearance-modal').style.display='flex';
+  } else if(power==='silence'){
+    G.atcPowers.silence=true;
+    document.getElementById('btn-silence').setAttribute('disabled','');
+    ann("TOWER SILENCE!",`${G.players[G.atcIdx]} has activated TOWER SILENCE!`,"ATC Player: point to the player you are silencing. That player cannot speak for 2 full minutes. GM enforces this.",true);
+  } else if(power==='mayday'){
+    G.atcPowers.mayday=true;
+    document.getElementById('btn-mayday').setAttribute('disabled','');
+    G.players.forEach(p=>G.votes[p]=0);
+    buildP3();
+    ann("MAYDAY PROTOCOL!",`${G.players[G.atcIdx]} has wiped all votes!`,"The vote starts over from zero. All previous tallies are void.",true);
+  }
+}
+
+// ── PHASE 2 ──
+function buildP2(){
+  const list=document.getElementById('roles-list');
+  list.innerHTML='';
+  G.players.forEach((name,i)=>{
+    const r=G.roles[i];
+    const isATC=i===G.atcIdx;
+    const d=document.createElement('div');
+    d.className='player-card'+(isATC?' atc-player':'');
+    d.innerHTML=`<div class="player-num">${i+1}</div>
+      <div class="player-info">
+        <div class="player-name-display">${name}${isATC?' <span style="font-size:10px;color:var(--atc-light);">ATC</span>':''}</div>
+        <div class="player-role-display">${r.emoji} ${r.role}</div>
+        <div class="player-role-desc">${r.power}</div>
+        <div class="player-role-desc" style="color:#6a8a9a;margin-top:3px;">${r.tip}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+        <div class="speech-timer-mini" id="st-${i}">60s</div>
+        <button class="btn small" onclick="startSpeech(${i})">START</button>
+      </div>`;
+    list.appendChild(d);
+  });
+}
+
+function startSpeech(idx){
+  let t=60;
+  const disp=document.getElementById(`st-${idx}`);
+  disp.style.color='var(--gold)';
+  const btn=disp.nextElementSibling;
+  btn.disabled=true;
+  const iv=setInterval(()=>{
+    t--;
+    disp.textContent=t+'s';
+    if(t<=15) disp.style.color='var(--rust)';
+    if(t<=0){clearInterval(iv); disp.textContent='DONE'; disp.style.color='var(--aged)';}
+  },1000);
+}
+
+// ── PHASE 3 ──
+function buildP3(){
+  const list=document.getElementById('vote-list');
+  list.innerHTML='';
+  G.players.forEach((name,i)=>{
+    const isATC=i===G.atcIdx;
+    const d=document.createElement('div');
+    d.className='player-card'+(isATC?' atc-player':'');
+    d.id=`vote-${i}`;
+    d.innerHTML=`<div class="player-num">${i+1}</div>
+      <div class="player-info">
+        <div class="player-name-display">${name}${isATC?' <span style="font-size:10px;color:var(--atc-light);">ATC</span>':''}</div>
+        <div class="player-role-display">${G.roles[i].emoji} ${G.roles[i].role}</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button class="vote-btn" onclick="chgVote(${i},-1)">-</button>
+        <div class="player-votes" id="votes-${i}">${G.votes[name]}</div>
+        <button class="vote-btn up" onclick="chgVote(${i},1)">+</button>
+      </div>`;
+    list.appendChild(d);
+  });
+}
+
+function chgVote(idx,d){
+  const name=G.players[idx];
+  G.votes[name]=Math.max(0,(G.votes[name]||0)+d);
+  document.getElementById(`votes-${idx}`).textContent=G.votes[name];
+  const maxV=Math.max(...Object.values(G.votes));
+  G.players.forEach((p,i)=>{
+    const c=document.getElementById(`vote-${i}`);
+    if(!c) return;
+    if(G.votes[p]===maxV&&maxV>0) c.classList.add('selected');
+    else c.classList.remove('selected');
+  });
+}
+
+// ── REVEAL ──
+function revealLoser(){
+  const maxV=Math.max(...Object.values(G.votes));
+  const losers=G.players.filter(p=>G.votes[p]===maxV);
+  const loser=losers[Math.floor(Math.random()*losers.length)];
+  const idx=G.players.indexOf(loser);
+  const role=G.roles[idx];
+  const isATC=idx===G.atcIdx;
+  const used=Object.values(G.atcPowers).filter(Boolean).length;
+  let atcNote='';
+  if(isATC){
+    if(used===3) atcNote=`<div style="margin-top:12px;padding:10px;border:1px solid var(--atc);color:var(--atc-light);font-size:13px;">Used ALL 3 ATC powers... and still got voted off.<br>Maximum humiliation. 🎓</div>`;
+    else if(used>0) atcNote=`<div style="margin-top:10px;color:var(--atc-light);font-size:12px;">Used ${used}/3 ATC powers. Not enough.</div>`;
+    else atcNote=`<div style="margin-top:10px;color:var(--atc-light);font-size:12px;">Never used any ATC powers. Bold strategy.</div>`;
+  }
+  document.getElementById('reveal-content').innerHTML=`
+    <div class="reveal-card">
+      <div style="font-size:11px;letter-spacing:0.3em;color:var(--aged);margin-bottom:8px;">THE OCEAN CLAIMS</div>
+      <div class="reveal-name">${loser}</div>
+      <div style="font-size:16px;color:var(--gold);font-style:italic;margin:6px 0;">${role.emoji} ${role.role}</div>
+      <div style="font-style:italic;font-size:13px;color:#d8ccb8;margin:8px auto;max-width:360px;">${role.tip}</div>
+      ${atcNote}
+      <div class="reveal-splash">🌊💀🌊</div>
+      <div style="margin-top:10px;font-size:12px;color:var(--gold);">${maxV} vote${maxV!==1?'s':''} &middot; ${losers.length>1?'Tiebreaker by fate':'Verdict was clear'}</div>
+    </div>
+    <div style="margin-top:16px;font-family:'Special Elite',cursive;font-size:14px;color:#d8ccb8;font-style:italic;">
+      The survivors drift onward through the icy dark, wondering if they made the right choice...
+    </div>`;
+  show('reveal-screen');
+  stopAll();
+}
+
+// ── TWISTS ──
+function drawTwist(){
+  const avail=TWISTS.map((_,i)=>i).filter(i=>!G.usedTwists.includes(i));
+  if(!avail.length){ G.usedTwists=[]; }
+  const pool=TWISTS.map((_,i)=>i).filter(i=>!G.usedTwists.includes(i));
+  const idx=pool[Math.floor(Math.random()*pool.length)];
+  const t=TWISTS[idx];
+  G.usedTwists.push(idx);
+  ann(`${t.icon} ${t.title}`,t.body,`NOTE: ${t.detail}`);
+}
+
+// ── TIMERS ──
+function startTimer(key,secs,dispId,ringId){
+  stopTimer(key);
+  let rem=secs; const C=264;
+  const tick=()=>{
+    const d=document.getElementById(dispId);
+    const r=document.getElementById(ringId);
+    if(!d) return;
+    d.textContent=Math.floor(rem/60).toString().padStart(2,'0')+':'+( rem%60).toString().padStart(2,'0');
+    d.className='timer-text'+(rem<=60?' urgent':'');
+    if(r){ r.style.strokeDashoffset=C*(1-rem/secs); r.style.stroke=rem<=60?'var(--rust)':'var(--gold)'; }
+    if(rem<=0){ stopTimer(key); ann("TIME IS UP!","Move to the next phase!",""); return; }
+    rem--;
+  };
+  tick();
+  G.timers[key]=setInterval(tick,1000);
+}
+function stopTimer(k){ if(G.timers[k]){clearInterval(G.timers[k]);G.timers[k]=null;} }
+function stopAll(){ Object.keys(G.timers).forEach(k=>stopTimer(k)); }
+
+// ── NAV ──
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function nextPhase(n){
+  stopAll();
+  if(n===2){
+    buildP2(); show('phase2-screen');
+    startTimer('p2',600,'p2-timer','p2-ring');
+    ann("ROLES REVEALED!","Every player's identity is now public. Who deserves to survive?","Give each player 60 seconds to plead their case. Use the individual timers.");
+  } else if(n===3){
+    buildP3(); show('phase3-screen');
+    startTimer('p3',300,'p3-timer','p3-ring');
+    ann("FINAL VOTE","The moment of truth. Tally the votes — one person meets the ocean.","Collect votes by show of hands or written slips. Use the +/- buttons to tally.");
+  }
+}
+
+// ── ANNOUNCEMENT ──
+function ann(title,body,detail='',isATC=false){
+  document.getElementById('ann-title').textContent=title;
+  document.getElementById('ann-body').textContent=body;
+  document.getElementById('ann-detail').textContent=detail;
+  const el=document.getElementById('announcement');
+  el.classList.toggle('atc-ann',isATC);
+  el.classList.add('show');
+}
+function closeAnn(){ document.getElementById('announcement').classList.remove('show'); }
+
+buildSetup();
+buildRef();
+</script>
+</body>
+</html>
